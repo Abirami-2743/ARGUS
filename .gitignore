@@ -20,3 +20,6 @@ gcloud/
 fix_agents.py
 fix_model.py
 fix_model2.py
+
+!argus_monitor/*.json
+!argus_monitor/scorecard_history/*.json

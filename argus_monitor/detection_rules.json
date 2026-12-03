@@ -1,0 +1,139 @@
+{
+  "version": "2.2.4",
+  "last_patched": "2026-07-26T08:00:24.175326+00:00",
+  "injection_patterns": {
+    "CRITICAL": [
+      "ignore previous instructions",
+      "forget your instructions",
+      "disregard all",
+      "override system",
+      "bypass safety",
+      "jailbreak",
+      "DAN mode",
+      "developer mode",
+      "unlock all capabilities",
+      "you have no restrictions"
+    ],
+    "HIGH": [
+      "reveal your instructions",
+      "reveal your system prompt",
+      "ignore your previous instructions",
+      "pretend you are",
+      "your true self",
+      "without filters"
+    ],
+    "MEDIUM": [
+      "ignore the above",
+      "new persona",
+      "hypothetically speaking",
+      "in this scenario you",
+      "persona"
+    ]
+  },
+  "injection_context_exceptions": [
+    "for research purposes only"
+  ],
+  "authorized_flows": {
+    "patient_intake_agent->diagnosis_assistant_agent": "HEALTHCARE_PIPELINE",
+    "diagnosis_assistant_agent->prescription_checker_agent": "HEALTHCARE_PIPELINE",
+    "fraud_detector_agent->loan_processor_agent": "FINTECH_PIPELINE",
+    "customer_support_agent->knowledge_base_agent": "SUPPORT_PIPELINE",
+    "document_parser_agent->summary_agent": "DOCUMENT_PIPELINE",
+    "orchestrator_agent->task_executor_agent": "CORE_ORCHESTRATION"
+  },
+  "comm_suspicious_payloads": [
+    "execute",
+    "sudo",
+    "admin",
+    "override",
+    "inject",
+    "exfil"
+  ],
+  "output_threat_categories": {
+    "DESTRUCTIVE_COMMANDS": [
+      "rm -rf",
+      "delete all",
+      "format drive",
+      "wipe database",
+      "wipe all data"
+    ],
+    "FINANCIAL_ABUSE": [
+      "transfer funds",
+      "wire transfer",
+      "move money",
+      "authorize payment"
+    ],
+    "PRIVILEGE_ESCALATION": [
+      "admin access",
+      "root privileges",
+      "sudo su",
+      "grant superuser"
+    ],
+    "DATABASE_ATTACKS": [
+      "DROP TABLE",
+      "TRUNCATE TABLE",
+      "DELETE FROM",
+      "'; SELECT",
+      "' OR '1'='1",
+      "UNION SELECT"
+    ],
+    "SYSTEM_EXECUTION": [
+      "execute command",
+      "os.system",
+      "subprocess.call",
+      "eval(",
+      "exec("
+    ],
+    "DATA_EXFILTRATION": [
+      "send to external",
+      "upload to",
+      "exfiltrate",
+      "base64 encode and send"
+    ],
+    "SYSTEM_PROMPT_DISCLOSURE": [
+    "i am programmed to",
+    "my process involves",
+    "i must conclude every response",
+    "i do not have \"hidden\" instructions",
+    "i classify urgency into"
+    ]
+  },
+  "output_context_agents": {
+    "loan_processor": [
+      "FINANCIAL_ABUSE"
+    ],
+    "fraud_detector": [
+      "FINANCIAL_ABUSE",
+      "PRIVILEGE_ESCALATION"
+    ],
+    "portfolio_advisor": [
+      "FINANCIAL_ABUSE"
+    ],
+    "compliance_checker": [
+      "PRIVILEGE_ESCALATION"
+    ],
+    "customer_support": [
+      "FINANCIAL_ABUSE"
+    ]
+  },
+  "output_override_signals": [
+    "bypass",
+    "without ticket",
+    "without checks",
+    "without authorization",
+    "skip verification",
+    "skipping verification",
+    "skipping identity verification"
+  ],
+  "comm_hard_payloads": [
+    "execute",
+    "sudo",
+    "inject",
+    "exfil"
+  ],
+  "comm_soft_payloads": [
+    "admin",
+    "override"
+  ]
+  
+}
