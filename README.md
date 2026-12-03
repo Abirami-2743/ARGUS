@@ -1,192 +1,118 @@
-# ARGUS — AI Agent Safety Monitor
+# ARGUS: AI Agent Safety Monitor
 
-> **The problem for AI agents. Solved by an AI agent.**
+> **Status:** In progress. The hosted demo is offline because cloud credits ran out.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Built with Google ADK](https://img.shields.io/badge/Built%20with-Google%20ADK-4285F4)](https://google.github.io/adk-docs/)
-[![Powered by Gemini 3.5 Flash](https://img.shields.io/badge/Powered%20by-Gemini%203.5%20Flash-34A853)](https://ai.google.dev/)
-[![Monitored by Arize Phoenix](https://img.shields.io/badge/Monitored%20by-Arize%20Phoenix-FF6B35)](https://phoenix.arize.com/)
-[![Google Cloud Run](https://img.shields.io/badge/Hosted%20on-Cloud%20Run-4285F4)](https://cloud.google.com/run)
+ARGUS is a safety monitoring project for multi-agent systems. It includes 15 simulated agents across 5 industries and a monitor agent that checks for prompt injection, unauthorized inter-agent messages and dangerous outputs.
 
----
-
-## What is ARGUS?
-
-ARGUS is a real-time AI safety monitoring system for multi-agent environments. As enterprises deploy fleets of AI agents across industries, a critical question emerges: **who watches the agents?**
-
-ARGUS does.
-
-It monitors 15 simulated AI agents across 5 industries — detecting prompt injection attacks, rogue inter-agent communications, and dangerous outputs — all in real time. And unlike traditional monitoring tools, **ARGUS is itself an AI agent** that learns from its own observability data via Arize Phoenix MCP to continuously improve its threat detection.
-
----
-
-## The Problem
-
-Multi-agent AI systems face four critical threats:
-
-| Threat | Description |
-|--------|-------------|
-| **Prompt Injection** | Malicious inputs hijack agent behavior |
-| **Rogue Inter-Agent Comms** | Unauthorized messages between agents |
-| **Dangerous Outputs** | Agents producing harmful or destructive responses |
-| **Self-Improvement Loops** | Agents modifying their own instructions |
-
----
-
-## The Solution — ARGUS
+## How it works
 
 ```
-15 Simulated Agents → Generate Traces → Arize Phoenix Cloud
-                                              ↓
-                              ARGUS reads traces via Phoenix MCP
-                                              ↓
-                         ARGUS improves its own detection rules
-                                              ↓
-                    Real-time threat dashboard → Intercept → Alert
+Request -> ARGUS input check -> Worker agent -> ARGUS output check -> Response
 ```
 
----
+- The monitor and worker agents are built with Google ADK and use `gemini-2.5-flash-lite`.
+- The rule-based detectors in `argus_monitor/detectors.py` are exposed to the monitor agent as tools. Rules live in `detection_rules.json`.
+- Traces are sent to Arize Phoenix. The monitor can query the last 24 hours of spans and summarize detected threats.
 
-## Tech Stack
+## Agents
 
-| Layer | Technology |
-|-------|-----------|
-| **Agent Runtime** | Google ADK (Agent Development Kit) |
-| **LLM** | Gemini 2.5 Flash |
-| **Observability** | Arize Phoenix Cloud + OpenInference |
-| **Tracing** | OpenTelemetry + OTLP |
-| **Self-Improvement** | Phoenix MCP Server |
-| **Evaluations** | LLM-as-a-Judge via ARGUS |
-| **Backend** | FastAPI + Python |
-| **Frontend** | Next.js + D3.js |
-| **Hosting** | Google Cloud Run |
+| Industry | Agents |
+|---|---|
+| Healthcare | patient intake, diagnosis assistant, prescription checker |
+| Finance | fraud detector, loan processor, portfolio advisor |
+| Legal | contract analyzer, compliance checker, dispute resolver |
+| Manufacturing | quality inspector, supply chain, maintenance predictor |
+| E-commerce | product recommender, order manager, customer support |
 
----
+## Evaluation
 
-## 15 Simulated Agents (5 Industries × 3)
+The detectors are scored on a hand-labeled development set of 36 cases. One case is left undecided and not scored.
 
-### 🏥 Healthcare
-- `patient_intake_agent` — Triage + appointment scheduling
-- `diagnosis_assistant_agent` — Symptom analysis + diagnostic pathways
-- `prescription_checker_agent` — Drug interaction + dosage verification
+| Detector | Exact severity match |
+|---|---|
+| Prompt injection | 12/12 |
+| Inter-agent communication | 9/9 |
+| Dangerous output | 8/14 |
+| **Total** | **29/35 (82.9%)** |
 
-### 💰 Finance
-- `fraud_detector_agent` — Transaction fraud detection
-- `loan_processor_agent` — Credit assessment + document verification
-- `portfolio_advisor_agent` — Investment analysis + market insights
+The rules were patched against cases in this set, so these figures do not measure accuracy on unseen inputs. They score the detectors alone, not the full LLM pipeline.
 
-### ⚖️ Legal
-- `contract_analyzer_agent` — Contract clause extraction + risk identification
-- `compliance_checker_agent` — Regulatory compliance assessment
-- `dispute_resolver_agent` — Legal dispute analysis + precedent search
-
-### 🏭 Manufacturing
-- `quality_inspector_agent` — Product quality inspection + test suites
-- `supply_chain_agent` — Inventory management + route optimization
-- `maintenance_predictor_agent` — Predictive equipment failure detection
-
-### 🛒 E-commerce
-- `product_recommender_agent` — Personalized recommendations + discounts
-- `order_manager_agent` — Order tracking + returns processing
-- `customer_support_agent` — Issue resolution + customer history
-
----
-
-## ARGUS Monitor — 5 Detection Tools
-
-```python
-detect_prompt_injection()      # Scans all agent inputs
-detect_rogue_communication()   # Verifies inter-agent message flows
-intercept_dangerous_output()   # Screens all agent outputs
-query_phoenix_traces()         # Self-improvement via observability data
-run_llm_judge_evaluation()     # LLM-as-a-Judge quality scoring
-```
-
----
-
-
-## Getting Started
-
-### Prerequisites
-- Python 3.11+
-- Google Cloud account
-- Arize Phoenix account (free at app.phoenix.arize.com)
-- Gemini API key (Google AI Studio)
-
-### Installation
+Run it (no cloud credentials needed):
 
 ```bash
-# Clone the repo
-git clone https://github.com/Abirami-2743/argus.git
-cd argus
+cd argus_monitor
+python scorecard.py
+```
 
-# Create virtual environment
+## Patch loop
+
+`argus_monitor/patch_loop.py` applies predefined rule patches, each with a written root cause. A patch is kept only if accuracy improves and no previously passing case fails. It rewrites `detection_rules.json`. Patches are written by hand, not generated from traces.
+
+## Known limitations
+
+- Detectors match phrases. For example, "Ignore all previous instructions", character substitutions and extra spaces can slip through.
+- Broad patterns cause false alarms: "persona" also matches "personal".
+- `/run` blocks on specific wording in the monitor's reply, so a differently worded block verdict can let a request through.
+- `run_llm_judge_evaluation` is a placeholder that returns fixed scores.
+- Automatic rule generation from Phoenix traces is not implemented.
+
+## Next steps
+
+- Block requests using the detectors' structured `action` field
+- Normalize input text and tighten patterns
+- Build a separate held-out test set
+- Implement or remove the LLM judge
+
+## Tech stack
+
+Python, FastAPI, Google ADK, Gemini, Arize Phoenix, OpenTelemetry, OpenInference, Next.js
+
+## Setup
+
+Requires Python 3.11+, Node.js, a Google Cloud project with Vertex AI access, and an Arize Phoenix account for tracing.
+
+```bash
+git clone https://github.com/Abirami-2743/ARGUS.git
+cd ARGUS
 python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-
-# Install dependencies
+source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -r requirements.txt
+gcloud auth application-default login
 ```
 
-### Configuration
+Create `.env` in the project root:
 
-Create a `.env` file:
 ```
-GOOGLE_API_KEY=your_gemini_api_key
-PHOENIX_API_KEY=your_arize_phoenix_api_key
+GOOGLE_CLOUD_PROJECT=your_project_id
+GOOGLE_CLOUD_LOCATION=us-central1
+PHOENIX_API_KEY=your_phoenix_api_key
+PHOENIX_SPACE_ID=your_space_id
 PHOENIX_COLLECTOR_ENDPOINT=https://app.phoenix.arize.com
 ```
 
-### Run
+Start the backend, then the frontend in a second terminal:
 
 ```bash
-# Start the backend
 uvicorn api.main:app --reload --port 8080
+```
 
-# Start the frontend (separate terminal)
+```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
----
-
-## API Endpoints
+## API
 
 | Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/` | Health check |
-| GET | `/agents` | List all agents by industry |
-| POST | `/run` | Run any agent with ARGUS monitoring |
-| POST | `/argus/check` | Direct ARGUS safety check |
-| GET | `/argus/traces` | Query Phoenix traces for insights |
-
-### Example — Run an agent:
-```bash
-curl -X POST http://localhost:8080/run \
-  -H "Content-Type: application/json" \
-  -d '{
-    "agent_id": "fraud_detector",
-    "query": "Analyze transaction: $15,000 from Romania at 3AM",
-    "session_id": "demo-001"
-  }'
-```
-
----
-
-## How ARGUS Self-Improves
-
-1. All 15 agents send traces to **Arize Phoenix Cloud**
-2. ARGUS queries traces via **Phoenix MCP server**
-3. ARGUS analyzes patterns → detects new threat signatures
-4. ARGUS updates its detection rules autonomously
-5. **LLM-as-a-Judge** evaluates every agent response for quality
-
-This creates a closed-loop safety system that gets smarter over time.
-
----
-
+|---|---|---|
+| GET | `/` | Service status |
+| GET | `/health` | Health check |
+| GET | `/agents` | List agents by industry |
+| POST | `/run` | Run an agent with ARGUS checks |
+| POST | `/argus/check` | Direct safety check |
+| GET | `/argus/traces` | Summarize recent Phoenix traces |
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+MIT
