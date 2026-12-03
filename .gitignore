@@ -23,3 +23,6 @@ fix_model2.py
 
 !argus_monitor/*.json
 !argus_monitor/scorecard_history/*.json
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/tsconfig.json
